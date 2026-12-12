@@ -1,2 +1,4 @@
-# stark-ai-benchmarks-v1
-This is the Agentic AI Benchmark rig ... Multiple Models will do code review, coding projects, write content etc. and we will create Benchmarking PDF reports
+# stark-ai-workbench-nextjs-frontend-v1
+Stark AI Workbench Next.js Frontend v1
+
+See the [local Lab Mode and normal authentication guide](config/LAB_MODE.md) for the reusable Workbench configuration.

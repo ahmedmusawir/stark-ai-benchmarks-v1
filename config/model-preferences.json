@@ -1,0 +1,8 @@
+{
+  "models": [
+    { "id": "pref-astra-6", "label": "Astra 6", "description": "User-defined preference label; provider mapping is not connected.", "enabled": true },
+    { "id": "pref-sol-6-2", "label": "Sol 6.2", "enabled": true },
+    { "id": "pref-fable-5-2", "label": "Fable 5.2", "enabled": true },
+    { "id": "pref-glm-5-3", "label": "GLM 5.3", "enabled": true }
+  ]
+}

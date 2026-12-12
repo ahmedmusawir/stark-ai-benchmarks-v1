@@ -1,0 +1,31 @@
+import {test,expect} from '@playwright/test';
+import fs from 'node:fs';
+import {liveHarness} from './support/liveHarness';
+const key='stark-workbench-v1:live:qa-account-a';
+for(const kind of ['network','parse'] as const) test(`F1 ${kind}: actual service/controller shows review, preserves ownership, never resends`,async({page})=>{
+ const held=await liveHarness(page); let sends=0;
+ await page.route('**/api/agent/run',async route=>{sends++; if(kind==='network')await route.abort('failed'); else await route.fulfill({status:200,contentType:'application/json',body:'{unreadable'});});
+ await expect(page.getByLabel('Switch project')).toHaveValue(/[a-f0-9-]{36}/);
+ const [a,b]=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!).projects,key);
+ await page.getByRole('button',{name:'Send',exact:true}).click();
+ await expect(page.getByText('Review before continuing',{exact:true})).toBeVisible();
+ await expect(page.locator('.wb-message-user')).toContainText('Alpha draft');
+ await expect(page.getByRole('button',{name:'Send',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:'Refresh history',exact:true}).click();
+ await expect.poll(()=>held.history.length).toBe(1);
+ await page.getByLabel('Switch project').selectOption(b.id);
+ await held.history[0].reply({history:[{role:'user',content:'Alpha draft'},{role:'assistant',content:'Controlled recovered A response'}]});
+ await expect(page.locator('.wb-message')).toHaveCount(0); await expect(page.getByRole('textbox',{name:'Message Web Architect',exact:true})).toHaveValue('Beta draft');
+ await page.getByLabel('Switch project').selectOption(a.id);
+ await expect(page.locator('.wb-message-assistant')).toContainText('Controlled recovered A response');
+ expect(held.history[0].body.session_id).toBe(a.threads.web_architect_agent.id); expect(sends).toBe(1);
+ fs.mkdirSync('/tmp/stark-v3-repair-screenshots',{recursive:true});await page.screenshot({path:`/tmp/stark-v3-repair-screenshots/controlled-${kind}-recovery.png`,fullPage:true});
+});
+test('F2 rendered environment normalization enables saved-value clipboard without reopening',async({page,context})=>{
+ await context.grantPermissions(['clipboard-read','clipboard-write']); await page.goto('/demo/workbench');
+ await page.getByRole('button',{name:'New project',exact:true}).first().click(); await page.getByLabel('Project name',{exact:true}).fill('Trim repair');await page.getByLabel('Short description',{exact:true}).fill('Offline repair check');await page.getByRole('button',{name:'Create project',exact:true}).click();
+ await page.getByRole('button',{name:'Project settings',exact:true}).click();await page.getByLabel('Database name',{exact:true}).fill('  trimmed-db  ');
+ await page.getByRole('button',{name:'Save environment details',exact:true}).click();await expect(page.getByLabel('Database name',{exact:true})).toHaveValue('trimmed-db');await expect(page.getByText(/Unsaved environment edits/)).toHaveCount(0);
+ await page.getByRole('button',{name:'Copy environment summary',exact:true}).click(); expect(await page.evaluate(()=>navigator.clipboard.readText())).toContain('Database name: trimmed-db');
+ await page.reload();await page.getByRole('button',{name:'Project settings',exact:true}).click();await expect(page.getByLabel('Database name',{exact:true})).toHaveValue('trimmed-db');
+});
